@@ -1,56 +1,39 @@
 #include <iostream>
+#include <string>
 
+#include "CommonUtils.h"
 #include "IntOperations.h"
 #include "StringOperations.h"
 #include "InputOutputStream.h"
 
-using namespace std;
 #define ll long long int
 #define endl "\n"
 
+CommonUtils utils;
 IntOperations intOp;
 StringOperations stringOp;
 InputOutputStream ioStream;
 
-bool isInvalidId(string &id) {
+ll findDistanceTravelled(std::string line) {
 
-    int len = id.length();
+    std::unordered_map<char, int> waypointCount;
+    ll totalDistance = 0;
+    int previousLargePoint = 5;
 
-    for (int patternLen = 1; patternLen <= len / 2; patternLen++) {
-        if (len % patternLen != 0) continue;
+    for (char curr : line) waypointCount[curr]++;
 
-        string pattern = id.substr(0, patternLen);
-        string rebuiltPattern = "";
+    if (waypointCount['r'] != 0) totalDistance += 6 * waypointCount['r'];
+    if (waypointCount['v'] != 0) totalDistance += previousLargePoint + (6 * (waypointCount['v'] - 1)), previousLargePoint = 5;
+    else previousLargePoint--;
+    if (waypointCount['b'] != 0) totalDistance += previousLargePoint + (6 * (waypointCount['b'] - 1)), previousLargePoint = 5;
+    else previousLargePoint--; 
+    if (waypointCount['g'] != 0) totalDistance += previousLargePoint + (6 * (waypointCount['g'] - 1)), previousLargePoint = 5;
+    else previousLargePoint--;
+    if (waypointCount['y'] != 0) totalDistance += previousLargePoint + (6 * (waypointCount['y'] - 1)), previousLargePoint = 5;
+    else previousLargePoint--;
+    if (waypointCount['o'] != 0) totalDistance += previousLargePoint + (6 * (waypointCount['o'] - 1));
 
-        for (int i = 0; i < len / patternLen; i++) {
-            rebuiltPattern += pattern;
-        }
-
-        if (rebuiltPattern == id) return true;
-    }
-    
-    return false;
-}
-
-ll findInvalidIds(string &line) {
-
-    vector<string> idRanges = stringOp.splitByDelimiter(line, ",");
-
-    ll ans = 0;
-    for (string idRange : idRanges) {
-        vector<string> ids = stringOp.splitByDelimiter(idRange, "-");
-        ll intStartId = stoll(ids[0]), intEndId = stoll(ids[1]);
-
-        for (ll intId = intStartId; intId <= intEndId; intId++) {
-            string id = to_string(intId);
-
-            if (isInvalidId(id)) {
-                ans += intId;
-            }
-        }
-    }
-
-    return ans;
+    return totalDistance;
 }
 
 int main() {
@@ -58,10 +41,10 @@ int main() {
     ioStream.readFile(ioStream.getCurrentDirectory() + "/../input.txt");
 
     ll ans;
-    string line;
+    std::string line;
     while ((line = ioStream.getLine()) != "") {
-        ans = findInvalidIds(line);
+        ans = findDistanceTravelled(line);
     }
-    
-    cout << ans;
+
+    std::cout << ans << endl;
 }
