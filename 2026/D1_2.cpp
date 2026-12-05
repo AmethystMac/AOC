@@ -1,5 +1,4 @@
 #include <iostream>
-#include <string>
 
 #include "CommonUtils.h"
 #include "IntOperations.h"
@@ -32,13 +31,8 @@ int main() {
 
     ioStream.readFile(ioStream.getCurrentDirectory() + "/../input.txt");
 
-    ll ans;
     std::vector<int> threeIds;
-    std::string line;
-    while ((line = ioStream.getLine()) != "") {
-        threeIds = findTopThreeIds(ioStream.getAllLines());
-        ans = threeIds[0] * threeIds[1] * threeIds[2];
-    }
+    threeIds = findTopThreeIds(ioStream.getAllLines());
     
-    std::cout << ans << endl;
+    std::cout << threeIds[0] * threeIds[1] * threeIds[2] << endl;
 }
