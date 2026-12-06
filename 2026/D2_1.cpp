@@ -29,12 +29,6 @@ ll findDistanceTravelled(std::string line) {
 int main() {
 
     ioStream.readFile(ioStream.getCurrentDirectory() + "/../input.txt");
-
-    ll ans;
-    std::string line;
-    while ((line = ioStream.getLine()) != "") {
-        ans = findDistanceTravelled(line);
-    }
-
-    std::cout << ans << endl;
+    std::string line = ioStream.getLine();
+    std::cout << findDistanceTravelled(line) << endl;
 }

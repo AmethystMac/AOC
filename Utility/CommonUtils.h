@@ -1,3 +1,6 @@
+#pragma once
+
+#include <string>
 #include <vector>
 #include <queue>
 #include <unordered_map>
@@ -12,4 +15,5 @@ public:
     };
     
     std::vector<std::pair<int, int>> recurringItemsFrequency(std::vector<int> list, HeapType type);
+    std::string concatenateAllStrings(std::vector<std::string> lines);
 };

@@ -31,8 +31,6 @@ int main() {
 
     ioStream.readFile(ioStream.getCurrentDirectory() + "/../input.txt");
 
-    std::vector<int> threeIds;
-    threeIds = findTopThreeIds(ioStream.getAllLines());
-    
+    std::vector<int> threeIds = findTopThreeIds(ioStream.getAllLines());
     std::cout << threeIds[0] * threeIds[1] * threeIds[2] << endl;
 }

@@ -24,3 +24,13 @@ std::vector<std::pair<int, int>> CommonUtils::recurringItemsFrequency(std::vecto
 
     return frequencyVector;
 }
+
+std::string CommonUtils::concatenateAllStrings(std::vector<std::string> lines) {
+
+    std::string finalString = "";
+    for (std::string line : lines) {
+        finalString += line;
+    }
+
+    return finalString;
+}

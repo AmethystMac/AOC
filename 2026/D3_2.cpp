@@ -70,10 +70,5 @@ ll totalSquares(std::vector<std::string> lines) {
 int main() {
 
     ioStream.readFile(ioStream.getCurrentDirectory() + "/../input.txt");
-
-    ll ans;
-    std::string line;
-    ans = totalSquares(ioStream.getAllLines());
-
-    std::cout << ans << endl;
+    std::cout << totalSquares(ioStream.getAllLines()) << endl;
 }
