@@ -4,5 +4,6 @@
 
 class IntOperations {
 public:
+    bool isInteger(char source);
     bool isInteger(std::string source);
 };

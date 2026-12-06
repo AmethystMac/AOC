@@ -6,7 +6,6 @@
 #include <unordered_map>
 
 class CommonUtils {
-private:
 public:
 
     enum class HeapType {
