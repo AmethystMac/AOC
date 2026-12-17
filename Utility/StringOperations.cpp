@@ -40,3 +40,7 @@ std::vector<int> StringOperations::findSubstringIndices(std::string source, std:
 
     return items;
 }
+
+bool StringOperations::contains(std::string source, std::string substring) {
+    return source.find(substring) != std::string::npos;
+}

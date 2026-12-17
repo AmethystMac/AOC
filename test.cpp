@@ -1,6 +1,7 @@
 #include <iostream>
 #include <algorithm>
-#include <unordered_set>
+#include <stack>
+#include <set>
 
 #include "CommonUtils.h"
 #include "IntOperations.h"
@@ -17,86 +18,90 @@ StringOperations stringOp;
 InputOutputStream ioStream;
 Logger logger;
 
-enum class FancyMicrowave {
-    PUSH,
-    MULTIPLY,
-    DIVIDE,
-    REPLACE,
-    OCTAL,
-    BACKSPACE
+struct PathPoint {
+    int x;
+    int y;
+    int distanceFromStart;
 };
 
-std::string findOctalValue(std::string decimalValue) {
+std::vector<std::vector<std::pair<int, int>>> findRobots(std::vector<std::string>& labyrinth) {
 
-    int n = std::stoll(decimalValue);
-    if (n == 0) return "0";
-    std::string octal = "";
-    
-    while (n > 0) {
-        octal += std::to_string(n % 8);
-        n /= 8;
+    std::vector<std::vector<std::pair<int, int>>> robotLocations;
+    for (int i = 0; i < labyrinth.size(); i++) {
+        std::vector<int> robotLocationsInLine = stringOp.findSubstringIndices(labyrinth[i], "@");
+        if (!robotLocationsInLine.empty()) {
+            std::vector<std::pair<int, int>> formattedRobotLocationsInLine;
+            for (const auto& robotLocation : robotLocationsInLine) {
+                formattedRobotLocationsInLine.push_back({i, robotLocation});
+            }
+            robotLocations.push_back(formattedRobotLocationsInLine);
+        }
     }
-    std::reverse(octal.begin(), octal.end());
-    return octal;
+
+    return robotLocations;
 }
 
-std::pair<FancyMicrowave, std::string> interpretInput(std::string input) {
+void insertNextPaths(std::vector<std::string> &labyrinth, std::set<std::pair<int, int>> &visited, std::stack<PathPoint>& points, PathPoint &currentPoint) {
 
-    if (intOp.isInteger(input[1]) && input[2] != '-') return {FancyMicrowave::PUSH, std::string (1, input[1])};
-    if (intOp.isInteger(input[1])) return {FancyMicrowave::REPLACE, std::string (1, input[1]).append(std::string (1, input[4]))};
-    if (input[1] == '*') return {FancyMicrowave::MULTIPLY, std::string (1, input[2])};
-    if (input[1] == '/') return {FancyMicrowave::DIVIDE, std::string (1, input[2])};
-    if (input[1] == 'o') return {FancyMicrowave::OCTAL, ""};
-    if (input[1] == 'b') return {FancyMicrowave::BACKSPACE, ""};
-
-    return {FancyMicrowave::PUSH, ""};
-}
-
-std::string inputOperation(std::string digits, FancyMicrowave& inputType, std::string& input) {
-
-    if (inputType == FancyMicrowave::PUSH) digits.append(input);
-    else if (inputType == FancyMicrowave::MULTIPLY) digits = std::to_string(std::stoll(digits) * std::stoll(input));
-    else if (inputType == FancyMicrowave::DIVIDE) digits = std::to_string(std::stoll(digits) / std::stoll(input));
-    else if (inputType == FancyMicrowave::REPLACE) std::replace(digits.begin(), digits.end(), input[0], input[1]);
-    else if (inputType == FancyMicrowave::OCTAL) digits = findOctalValue(digits);
-    else if (inputType == FancyMicrowave::BACKSPACE) digits.pop_back();
-
-    if (digits.empty()) digits.append("0");
-    return digits;
-}
-
-void recursiveCallUntilFourDigits(std::vector<std::pair<FancyMicrowave, std::string>>& inputs, ll inputIndex, std::string digits, std::unordered_set<ll>& seenDigits, ll& sum) {
-
-    auto [inputType, input] = inputs[inputIndex];
-    std::string operatedDigits = inputOperation(digits, inputType, input);
-
-    ll convertedDigits = std::stoll(operatedDigits);
-    if (seenDigits.count(convertedDigits) || operatedDigits.size() > 4) return;
-    sum += convertedDigits;
-    seenDigits.insert(convertedDigits);
-
-    int n = inputs.size();
-    for (int i = 0; i < n; i++) {
-        recursiveCallUntilFourDigits(inputs, i, operatedDigits, seenDigits, sum);
+    auto [x, y, distanceFromStart] = currentPoint;
+    int n = labyrinth.size(), m = labyrinth[x].size();
+    if (x > 0 && labyrinth[x - 1][y] != '#' && visited.count({x - 1, y}) == 0) {
+        points.push({x - 1, y, distanceFromStart + 1});
+        visited.insert({x - 1, y});
+    }
+    if (y > 0 && labyrinth[x][y - 1] != '#' && visited.count({x, y - 1}) == 0) {
+        points.push({x, y - 1, distanceFromStart + 1});
+        visited.insert({x, y - 1});
+    }
+    if (x < n && labyrinth[x + 1][y] != '#' && visited.count({x + 1, y}) == 0) {
+        points.push({x + 1, y, distanceFromStart + 1});
+        visited.insert({x + 1, y});
+    }
+    if (y < m && labyrinth[x][y + 1] != '#' && visited.count({x, y + 1}) == 0) {
+        points.push({x, y + 1, distanceFromStart + 1});
+        visited.insert({x, y + 1});
     }
 }
 
-ll fancyMicrowave(std::string line) {
+int dfsToShelter(std::vector<std::string> &labyrinth, std::pair<int, int> &location) {
 
-    std::vector<std::string> inputs = stringOp.splitByDelimiter(line, " ");
-    std::vector<std::pair<FancyMicrowave, std::string>> convertedInputs;
-    for (auto input : inputs) convertedInputs.push_back(interpretInput(input));
+    std::stack<PathPoint> points;
+    std::set<std::pair<int, int>> visited;
 
-    std::unordered_set<ll> seenDigits;
-    ll sum = 0;
+    points.push({location.first, location.second, 0});
+    visited.insert(location);
+    int shortestPath = INT32_MAX;
+    while (!points.empty()) {
 
-    recursiveCallUntilFourDigits(convertedInputs, 0, "0", seenDigits, sum);
+        PathPoint currentPoint = points.top();
+        points.pop();
+        if (labyrinth[currentPoint.x][currentPoint.y] == 'S') {
+            shortestPath = std::min(shortestPath, currentPoint.distanceFromStart);
+        }
+        insertNextPaths(labyrinth, visited, points, currentPoint);
+    }
 
-    return sum;
+    return shortestPath;
+}
+
+ll findLeastNoOfInstructions(std::vector<std::string> labyrinth) {
+
+    auto robotLocationsForMaze = findRobots(labyrinth);
+    ll totalPaths = 1;
+    for (auto robotLocationsInsideMaze : robotLocationsForMaze) {
+        int shortestPaths = 0;
+        for (auto robotLocation : robotLocationsInsideMaze) {
+            shortestPaths += dfsToShelter(labyrinth, robotLocation);
+        }
+        std::cout << shortestPaths << endl;
+        totalPaths *= shortestPaths;
+    }
+
+    return totalPaths;
 }
 
 int main() {
 
     ioStream.readFile(ioStream.getCurrentDirectory() + "/../input.txt");
-    std::cout << fancyMicrowave(utils.concatenateAllStrings(ioStream.getAllLines())) << endl;
+    std::cout << findLeastNoOfInstructions(ioStream.getAllLines()) << endl;
 }
