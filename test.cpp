@@ -1,7 +1,5 @@
 #include <iostream>
-#include <algorithm>
-#include <stack>
-#include <set>
+#include <future>
 
 #include "CommonUtils.h"
 #include "IntOperations.h"
@@ -18,90 +16,50 @@ StringOperations stringOp;
 InputOutputStream ioStream;
 Logger logger;
 
-struct PathPoint {
-    int x;
-    int y;
-    int distanceFromStart;
-};
+ll findCurrentAccumulatorValue(std::string &instruction, ll accumulatorValue) {
 
-std::vector<std::vector<std::pair<int, int>>> findRobots(std::vector<std::string>& labyrinth) {
+    std::vector<std::string> instructionSplit = stringOp.splitByDelimiter(instruction, " ");
+    ll firstOperand = instructionSplit[2] == "acc" ? accumulatorValue : std::stoll(instructionSplit[2]);
+    ll secondOperand = instructionSplit[4] == "acc" ? accumulatorValue : std::stoll(instructionSplit[4]);
+    int sign = instructionSplit[3] == "+" ? 1 : -1;
 
-    std::vector<std::vector<std::pair<int, int>>> robotLocations;
-    for (int i = 0; i < labyrinth.size(); i++) {
-        std::vector<int> robotLocationsInLine = stringOp.findSubstringIndices(labyrinth[i], "@");
-        if (!robotLocationsInLine.empty()) {
-            std::vector<std::pair<int, int>> formattedRobotLocationsInLine;
-            for (const auto& robotLocation : robotLocationsInLine) {
-                formattedRobotLocationsInLine.push_back({i, robotLocation});
-            }
-            robotLocations.push_back(formattedRobotLocationsInLine);
-        }
+    if (instructionSplit.size() > 5) {
+        ll comparingOperand = std::stoll(instructionSplit[8]);
+        std::string comparator = instructionSplit[7];
+        if (comparator == ">" && accumulatorValue <= comparingOperand) return accumulatorValue;
+        if (comparator == "<" && accumulatorValue >= comparingOperand) return accumulatorValue;
     }
 
-    return robotLocations;
+    return firstOperand + (sign * secondOperand);
+
 }
 
-void insertNextPaths(std::vector<std::string> &labyrinth, std::set<std::pair<int, int>> &visited, std::stack<PathPoint>& points, PathPoint &currentPoint) {
+ll findFinalAccumulatorValue(std::vector<std::string> &instructionList, int accumulatorValue) {
 
-    auto [x, y, distanceFromStart] = currentPoint;
-    int n = labyrinth.size(), m = labyrinth[x].size();
-    if (x > 0 && labyrinth[x - 1][y] != '#' && visited.count({x - 1, y}) == 0) {
-        points.push({x - 1, y, distanceFromStart + 1});
-        visited.insert({x - 1, y});
+    for (std::string &instruction : instructionList) {
+        accumulatorValue = findCurrentAccumulatorValue(instruction, accumulatorValue);
     }
-    if (y > 0 && labyrinth[x][y - 1] != '#' && visited.count({x, y - 1}) == 0) {
-        points.push({x, y - 1, distanceFromStart + 1});
-        visited.insert({x, y - 1});
-    }
-    if (x < n && labyrinth[x + 1][y] != '#' && visited.count({x + 1, y}) == 0) {
-        points.push({x + 1, y, distanceFromStart + 1});
-        visited.insert({x + 1, y});
-    }
-    if (y < m && labyrinth[x][y + 1] != '#' && visited.count({x, y + 1}) == 0) {
-        points.push({x, y + 1, distanceFromStart + 1});
-        visited.insert({x, y + 1});
-    }
+
+    return accumulatorValue;
 }
 
-int dfsToShelter(std::vector<std::string> &labyrinth, std::pair<int, int> &location) {
+ll fetchAllLocationIds(std::vector<std::string> instructionList) {
 
-    std::stack<PathPoint> points;
-    std::set<std::pair<int, int>> visited;
-
-    points.push({location.first, location.second, 0});
-    visited.insert(location);
-    int shortestPath = INT32_MAX;
-    while (!points.empty()) {
-
-        PathPoint currentPoint = points.top();
-        points.pop();
-        if (labyrinth[currentPoint.x][currentPoint.y] == 'S') {
-            shortestPath = std::min(shortestPath, currentPoint.distanceFromStart);
-        }
-        insertNextPaths(labyrinth, visited, points, currentPoint);
+    std::vector<std::future<ll>> asyncMethodCalls;
+    for (int i = 0; i < INT32_MAX; i++) {
+        asyncMethodCalls.push_back(std::async(std::launch::async, findFinalAccumulatorValue, std::ref(instructionList), i));
     }
 
-    return shortestPath;
-}
-
-ll findLeastNoOfInstructions(std::vector<std::string> labyrinth) {
-
-    auto robotLocationsForMaze = findRobots(labyrinth);
-    ll totalPaths = 1;
-    for (auto robotLocationsInsideMaze : robotLocationsForMaze) {
-        int shortestPaths = 0;
-        for (auto robotLocation : robotLocationsInsideMaze) {
-            shortestPaths += dfsToShelter(labyrinth, robotLocation);
-        }
-        std::cout << shortestPaths << endl;
-        totalPaths *= shortestPaths;
+    int totalLocationIds = 0;
+    for (auto& methodCall : asyncMethodCalls) {
+        if (methodCall.get() == 2026) totalLocationIds++;
     }
 
-    return totalPaths;
+    return totalLocationIds;
 }
 
 int main() {
 
     ioStream.readFile(ioStream.getCurrentDirectory() + "/../input.txt");
-    std::cout << findLeastNoOfInstructions(ioStream.getAllLines()) << endl;
+    std::cout << fetchAllLocationIds(ioStream.getAllLines()) << endl;
 }
