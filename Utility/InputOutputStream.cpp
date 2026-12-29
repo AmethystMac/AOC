@@ -5,7 +5,7 @@ void InputOutputStream::readFile(std::string path) {
     std::ifstream in(path);
     std::string line;
 
-    while (getline(in, line)) {
+    while (std::getline(in, line)) {
         lines.push_back(line);
     }
 }

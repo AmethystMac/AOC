@@ -46,11 +46,11 @@ void insertNextPaths(std::vector<std::string> &labyrinth, std::set<std::pair<int
         points.push({x, y - 1, distanceFromStart + 1});
         visited.insert({x, y - 1});
     }
-    if (x < n && labyrinth[x + 1][y] != '#' && visited.count({x + 1, y}) == 0) {
+    if (x < n - 1 && labyrinth[x + 1][y] != '#' && visited.count({x + 1, y}) == 0) {
         points.push({x + 1, y, distanceFromStart + 1});
         visited.insert({x + 1, y});
     }
-    if (y < m && labyrinth[x][y + 1] != '#' && visited.count({x, y + 1}) == 0) {
+    if (y < m - 1 && labyrinth[x][y + 1] != '#' && visited.count({x, y + 1}) == 0) {
         points.push({x, y + 1, distanceFromStart + 1});
         visited.insert({x, y + 1});
     }

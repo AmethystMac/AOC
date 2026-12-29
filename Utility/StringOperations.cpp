@@ -4,15 +4,11 @@ StringOperations::StringOperations() {}
 
 std::pair<std::string, std::string> StringOperations::splitMid(std::string source) {
 
-    std::pair<std::string, std::string> halves;
     ll mid = source.size() / 2;
-    halves.first = source.substr(0, mid);
-    halves.second = source.substr(mid);
-
-    return halves;
+    return {source.substr(0, mid), source.substr(mid)};
 }
 
-std::vector<std::string> StringOperations::splitByDelimiter(std::string source, std::string delimiter) {
+std::vector<std::string> StringOperations::splitByDelimiter(std::string source, std::string_view delimiter) {
 
     std::vector<std::string> items;
     size_t prev_delim_index = 0, next_delim_index = 0;
@@ -28,7 +24,7 @@ std::vector<std::string> StringOperations::splitByDelimiter(std::string source, 
     return items;
 }
 
-std::vector<int> StringOperations::findSubstringIndices(std::string source, std::string substring) {
+std::vector<int> StringOperations::findSubstringIndices(std::string_view source, std::string_view substring) {
 
     std::vector<int> items;
     size_t search_index = 0;
@@ -41,6 +37,10 @@ std::vector<int> StringOperations::findSubstringIndices(std::string source, std:
     return items;
 }
 
-bool StringOperations::contains(std::string source, std::string substring) {
+bool StringOperations::contains(std::string_view source, std::string_view substring) {
     return source.find(substring) != std::string::npos;
+}
+
+bool StringOperations::startsWith(std::string_view source, std::string_view substring) {
+    return source.compare(0, substring.size(), substring) == 0;
 }

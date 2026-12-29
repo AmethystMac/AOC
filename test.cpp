@@ -1,5 +1,6 @@
 #include <iostream>
-#include <future>
+#include <algorithm>
+#include <set>
 
 #include "CommonUtils.h"
 #include "IntOperations.h"
@@ -16,50 +17,135 @@ StringOperations stringOp;
 InputOutputStream ioStream;
 Logger logger;
 
-ll findCurrentAccumulatorValue(std::string &instruction, ll accumulatorValue) {
+enum class ExpansionType {
+    Recursive,
+    Mundane
+};
 
-    std::vector<std::string> instructionSplit = stringOp.splitByDelimiter(instruction, " ");
-    ll firstOperand = instructionSplit[2] == "acc" ? accumulatorValue : std::stoll(instructionSplit[2]);
-    ll secondOperand = instructionSplit[4] == "acc" ? accumulatorValue : std::stoll(instructionSplit[4]);
-    int sign = instructionSplit[3] == "+" ? 1 : -1;
+struct PathPoint {
+    int x;
+    int y;
+    int distanceFromStart;
+};
 
-    if (instructionSplit.size() > 5) {
-        ll comparingOperand = std::stoll(instructionSplit[8]);
-        std::string comparator = instructionSplit[7];
-        if (comparator == ">" && accumulatorValue <= comparingOperand) return accumulatorValue;
-        if (comparator == "<" && accumulatorValue >= comparingOperand) return accumulatorValue;
+auto interpretInput(std::vector<std::string> &roomSchematics) {
+
+    std::unordered_map<char, std::pair<std::vector<std::string>, std::vector<std::string>>> roomMap;
+    char currentRoom = ' ';
+    for (std::string line : roomSchematics) {
+        if (line.size() == 0) continue;
+
+        if (stringOp.startsWith(line, "Room")) {
+            currentRoom = line[6];
+        } else if (line[0] == '#' || line[0] == '.') {
+            roomMap[currentRoom].second.push_back(line);
+        } else {
+            roomMap[currentRoom].first.push_back(line);
+        }
     }
 
-    return firstOperand + (sign * secondOperand);
-
+    return roomMap;
 }
 
-ll findFinalAccumulatorValue(std::vector<std::string> &instructionList, int accumulatorValue) {
+std::vector<std::string> performExpansion(ExpansionType expansionType, std::vector<std::string>& rooms, const std::unordered_map<char, std::pair<std::vector<std::string>, std::vector<std::string>>>& roomMap) {
 
-    for (std::string &instruction : instructionList) {
-        accumulatorValue = findCurrentAccumulatorValue(instruction, accumulatorValue);
+    std::vector<std::string> expandedRooms(rooms.size() * roomMap.at(rooms[0][0]).first.size());
+    for (int i = 0; i < rooms.size(); i++) {
+        for (int j = 0; j < rooms[0].size(); j++) {
+
+            std::vector<std::string> roomExpansionReference;
+            if (expansionType == ExpansionType::Recursive) roomExpansionReference = roomMap.at(rooms[i][j]).first;
+            else if (expansionType == ExpansionType::Mundane) roomExpansionReference = roomMap.at(rooms[i][j]).second;
+
+            int roomSize = roomExpansionReference.size();
+            for (int k = 0; k < roomSize; k++) {
+                if (expandedRooms.size() < ((i * roomSize) + k)) expandedRooms.push_back("");
+                expandedRooms[(i * roomSize) + k].append(roomExpansionReference[k]);
+            }
+        }
     }
 
-    return accumulatorValue;
+    return expandedRooms;
 }
 
-ll fetchAllLocationIds(std::vector<std::string> instructionList) {
+std::vector<int> getAllStartingPoints(std::vector<std::string>& grid) {
 
-    std::vector<std::future<ll>> asyncMethodCalls;
-    for (int i = 0; i < INT32_MAX; i++) {
-        asyncMethodCalls.push_back(std::async(std::launch::async, findFinalAccumulatorValue, std::ref(instructionList), i));
+    std::vector<int> startingPoints;
+    for (int i = 0; i < grid.size(); i++) {
+        if (grid[i][0] == '.') startingPoints.push_back(i);
     }
 
-    int totalLocationIds = 0;
-    for (auto& methodCall : asyncMethodCalls) {
-        if (methodCall.get() == 2026) totalLocationIds++;
+    return startingPoints;
+}
+
+void insertNextPaths(std::vector<std::string>& grid, std::set<std::pair<int, int>> &visited, std::queue<PathPoint>& points, PathPoint &currentPoint) {
+
+    auto& [x, y, distanceFromStart] = currentPoint;
+    int n = grid.size(), m = grid[x].size();
+    if (x > 0 && grid[x - 1][y] != '#' && visited.count({x - 1, y}) == 0) {
+        points.push({x - 1, y, distanceFromStart + 1});
+        visited.insert({x - 1, y});
+    }
+    if (y > 0 && grid[x][y - 1] != '#' && visited.count({x, y - 1}) == 0) {
+        points.push({x, y - 1, distanceFromStart + 1});
+        visited.insert({x, y - 1});
+    }
+    if (x < n - 1 && grid[x + 1][y] != '#' && visited.count({x + 1, y}) == 0) {
+        points.push({x + 1, y, distanceFromStart + 1});
+        visited.insert({x + 1, y});
+    }
+    if (y < m - 1 && grid[x][y + 1] != '#' && visited.count({x, y + 1}) == 0) {
+        points.push({x, y + 1, distanceFromStart + 1});
+        visited.insert({x, y + 1});
+    }
+}
+
+int multiBfsFromLeftToRight(char currentPoint, std::vector<std::string>& grid, int level) {
+
+    std::queue<PathPoint> points;
+    std::set<std::pair<int, int>> visited;
+
+    for (int point : startingPoints) {
+        points.push({point, 0, 0});
+        visited.insert({point, 0});
     }
 
-    return totalLocationIds;
+    while (!points.empty()) {
+
+        PathPoint currentPoint = points.front();
+        points.pop();
+        if (currentPoint.y == grid.size() - 1) {
+            return currentPoint.distanceFromStart;
+        }
+        insertNextPaths(grid, visited, points, currentPoint);
+    }
+
+    return -1;
+}
+
+ll findShortestDistanceFromLeftColumnToRight(std::vector<std::string> roomSchematics) {
+
+    const auto roomMap = interpretInput(roomSchematics);
+    std::vector<std::string> rooms = roomMap.at('T').first;
+
+    // for (int i = 0; i < 8; i++) {
+    //     rooms = performExpansion(ExpansionType::Recursive, rooms, roomMap);
+    // }
+    // rooms = performExpansion(ExpansionType::Mundane, rooms, roomMap);
+
+
+    int shortestPath = INT32_MAX;
+    for (int i = 0; i < rooms.size(); i++) {
+        shortestPath = std::min(shortestPath, multiBfsFromLeftToRight(rooms[i][0], rooms, 1));
+    }
+
+
+
+    return shortestPath;
 }
 
 int main() {
 
-    ioStream.readFile(ioStream.getCurrentDirectory() + "/../input.txt");
-    std::cout << fetchAllLocationIds(ioStream.getAllLines()) << endl;
+    ioStream.readFile(ioStream.getCurrentDirectory() + "/../../../input.txt");
+    std::cout << findShortestDistanceFromLeftColumnToRight(ioStream.getAllLines()) << endl;
 }
