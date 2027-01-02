@@ -9,7 +9,7 @@ using namespace std;
 #define ll long long int
 #define endl "\n"
 
-StringOperations *stringOp = new StringOperations();
+StringOperations stringOp;
 
 int main() {
 
@@ -19,14 +19,19 @@ int main() {
     int ans = 0;
     while(getline (in, line)) {
 
-        vector<int> vec_line = stringOp->splitByDelimiter(line, " ");
+        vector<string> vec_line = stringOp.splitByDelimiter(line, " ");
+        vector<int> vec_line_but_int;
+
+        for (string siuuuu : vec_line) {
+            vec_line_but_int.push_back(stoi(siuuuu));
+        }
 
         int n = vec_line.size();
 
         bool isSafe = false;
         for(int j = 0; j < n; j++) {
 
-            vector<int> temp_vec(vec_line);
+            vector<int> temp_vec(vec_line_but_int);
             temp_vec.erase(temp_vec.begin() + j);
 
             int m = temp_vec.size();
