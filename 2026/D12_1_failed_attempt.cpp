@@ -1,5 +1,4 @@
 #include <iostream>
-#include <set>
 
 #include "CommonUtils.h"
 #include "IntOperations.h"
@@ -77,36 +76,37 @@ std::vector<int> getAllStartingPoints(std::vector<std::string>& grid) {
     return startingPoints;
 }
 
-void insertNextPaths(std::vector<std::string>& grid, std::set<std::pair<int, int>> &visited, std::queue<PathPoint>& points, PathPoint &currentPoint) {
+void insertNextPaths(std::vector<std::string>& grid, std::queue<PathPoint>& points, std::vector<std::vector<bool>>& visited, PathPoint& currentPoint) {
 
     auto& [x, y, distanceFromStart] = currentPoint;
     int n = grid.size(), m = grid[x].size();
-    if (x > 0 && grid[x - 1][y] != '#' && visited.count({x - 1, y}) == 0) {
+    if (x > 0 && grid[x - 1][y] != '#' && visited[x - 1][y] == 0) {
         points.push({x - 1, y, distanceFromStart + 1});
-        visited.insert({x - 1, y});
+        visited[x - 1][y] = true;
     }
-    if (y > 0 && grid[x][y - 1] != '#' && visited.count({x, y - 1}) == 0) {
+    if (y > 0 && grid[x][y - 1] != '#' && visited[x][y - 1] == 0) {
         points.push({x, y - 1, distanceFromStart + 1});
-        visited.insert({x, y - 1});
+        visited[x][y - 1] = true;
     }
-    if (x < n - 1 && grid[x + 1][y] != '#' && visited.count({x + 1, y}) == 0) {
+    if (x < n - 1 && grid[x + 1][y] != '#' && visited[x + 1][y] == 0) {
         points.push({x + 1, y, distanceFromStart + 1});
-        visited.insert({x + 1, y});
+        visited[x + 1][y] = true;
     }
-    if (y < m - 1 && grid[x][y + 1] != '#' && visited.count({x, y + 1}) == 0) {
+    if (y < m - 1 && grid[x][y + 1] != '#' && visited[x][y + 1] == 0) {
         points.push({x, y + 1, distanceFromStart + 1});
-        visited.insert({x, y + 1});
+        visited[x][y + 1] = true;
     }
 }
 
-int multiBfsFromLeftToRight(std::vector<std::string>& grid, std::vector<int>& startingPoints) {
+int multiBfsFromLeftToRight(std::vector<std::string>& grid, std::vector<int> startingPoints) {
 
+    const std::size_t n = grid.size();
     std::queue<PathPoint> points;
-    std::set<std::pair<int, int>> visited;
+    std::vector<std::vector<bool>> visited(n, std::vector<bool>(n, 0));
 
     for (int point : startingPoints) {
         points.push({point, 0, 0});
-        visited.insert({point, 0});
+        visited[point][0] = true;
     }
 
     while (!points.empty()) {
@@ -116,7 +116,7 @@ int multiBfsFromLeftToRight(std::vector<std::string>& grid, std::vector<int>& st
         if (currentPoint.y == grid.size() - 1) {
             return currentPoint.distanceFromStart;
         }
-        insertNextPaths(grid, visited, points, currentPoint);
+        insertNextPaths(grid, points, visited, currentPoint);
     }
 
     return -1;
@@ -127,7 +127,7 @@ ll findShortestDistanceFromLeftColumnToRight(std::vector<std::string> roomSchema
     const auto roomMap = interpretInput(roomSchematics);
     std::vector<std::string> rooms = roomMap.at('T').first;
 
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 4; i++) {
         rooms = performExpansion(ExpansionType::Recursive, rooms, roomMap);
     }
     rooms = performExpansion(ExpansionType::Mundane, rooms, roomMap);
@@ -136,7 +136,7 @@ ll findShortestDistanceFromLeftColumnToRight(std::vector<std::string> roomSchema
 }
 
 int main() {
-
-    ioStream.readFile(ioStream.getCurrentDirectory() + "/../../../input.txt");
+    // too dumb to solve this
+    ioStream.readFile(ioStream.getCurrentDirectory() + "/../input.txt");
     std::cout << findShortestDistanceFromLeftColumnToRight(ioStream.getAllLines()) << endl;
 }

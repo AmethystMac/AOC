@@ -27,7 +27,7 @@ A collection of solutions for Advent of Code challenges implemented in C++.
 ## Getting Started
 
 ### Prerequisites
-- C++ compiler (C++17 or later)
+- C++ compiler (C++20 or later)
 - CMake 3.10 or higher
 
 ### Building the Project
