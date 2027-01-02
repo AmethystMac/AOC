@@ -201,7 +201,7 @@ auto solveAllRecursiveRooms(const std::unordered_map<char, std::pair<std::vector
     // this is hella unoptimized but if we wanna reduce the space complexity, we have to sacrifice time complexity
     std::unordered_map<char, std::unordered_map<std::pair<int, int>, std::vector<PathPoint>, decltype(pairHash)>> newRoomPathMap;
     for (auto& [roomId, recursiveMundaneRoomsPair] : roomMap) {
-        newRoomPathMap[roomId] = solveRoom(recursiveMundaneRoomsPair.first, roomPathMap);
+        // newRoomPathMap[roomId] = solveRoom(recursiveMundaneRoomsPair.first, roomPathMap);
     }
 
     return newRoomPathMap;
